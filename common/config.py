@@ -43,6 +43,12 @@ SCHEMA_PATH = ROOT_DIR / "schemas" / "sensor_message.json"
 EXTRACTS_DIR = DATA_DIR / "extracts"     # extractions quotidiennes du DAG (Phase 2)
 MODELS_DIR = ROOT_DIR / "models"         # modèles entraînés : candidats et production
 
+# --- MLflow (Phase 3, AQ-46) ---
+# Depuis Windows : http://localhost:5000 ; dans Docker : http://mlflow:5000 (docker-compose)
+MLFLOW_TRACKING_URI = os.getenv("MLFLOW_TRACKING_URI", "http://localhost:5000")
+MLFLOW_EXPERIMENT = os.getenv("MLFLOW_EXPERIMENT", "air_quality_anomaly")
+MLFLOW_MODEL_NAME = os.getenv("MLFLOW_MODEL_NAME", "air_quality_anomaly_model")
+
 
 def quality_thresholds():
     """Seuils AQ-29, lus après le chargement du .env (et réglables par exécution)."""
