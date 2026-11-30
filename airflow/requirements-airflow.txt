@@ -6,4 +6,6 @@ psycopg2-binary==2.9.10
 scikit-learn==1.5.2
 python-dotenv==1.0.1
 # Tests de structure des DAGs exécutés dans l'image (AQ-42)
-pytest==8.3.3
+pytest==8.3.4
+# Client MLflow léger (sans serveur) pour tracer et enregistrer les modèles (AQ-46)
+mlflow-skinny==2.22.5

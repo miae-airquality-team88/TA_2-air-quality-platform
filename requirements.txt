@@ -13,3 +13,8 @@ psycopg2-binary==2.9.10
 # --- Qualité / tests ---
 pytest==8.3.3
 ruff==0.7.4
+# --- MLflow et modèles (Phase 3, AQ-46) ---
+mlflow==2.22.5
+# MLflow 2.22 ne fonctionne pas avec SQLAlchemy 2.1 : version figée
+sqlalchemy==2.0.58
+xgboost-cpu==2.1.4
