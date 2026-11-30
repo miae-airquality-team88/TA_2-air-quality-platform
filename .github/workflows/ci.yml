@@ -74,6 +74,7 @@ jobs:
             -v "$PWD/airflow/dags:/opt/airflow/dags" \
             -v "$PWD/common:/opt/airflow/project/common" \
             -v "$PWD/orchestration:/opt/airflow/project/orchestration" \
+            -v "$PWD/mlops:/opt/airflow/project/mlops" \
             -v "$PWD/streaming:/opt/airflow/project/streaming" \
             -v "$PWD/scripts:/opt/airflow/project/scripts" \
             air-quality-airflow:ci \
@@ -87,6 +88,7 @@ jobs:
             -v "$PWD/airflow/tests:/opt/airflow/dag_tests" \
             -v "$PWD/common:/opt/airflow/project/common" \
             -v "$PWD/orchestration:/opt/airflow/project/orchestration" \
+            -v "$PWD/mlops:/opt/airflow/project/mlops" \
             -v "$PWD/streaming:/opt/airflow/project/streaming" \
             -v "$PWD/scripts:/opt/airflow/project/scripts" \
             air-quality-airflow:ci \
@@ -99,7 +101,9 @@ jobs:
       - uses: actions/checkout@v4
       - name: Construire l'image de l'application
         run: docker build -t air-quality-app:ci .
+      - name: Construire l'image du serveur MLflow (AQ-46)
+        run: docker build -t air-quality-mlflow:ci mlflow
       - name: Vérifier la syntaxe du docker-compose
         run: |
           cp .env.example .env
-          docker compose --profile app --profile airflow config --quiet
+          docker compose --profile app --profile airflow --profile mlflow config --quiet
