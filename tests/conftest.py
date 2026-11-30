@@ -54,3 +54,24 @@ def db_conn(_test_database):
         )
     conn.commit()
     return conn
+
+
+# --------------------------------------------------------------------------
+# MLflow local pour les tests (AQ-46) : une base SQLite et un dossier
+# d'artefacts TEMPORAIRES, propres à chaque test. Aucun serveur n'est
+# nécessaire : la CI reste rapide et les tests n'écrivent jamais dans le
+# vrai serveur MLflow de l'équipe.
+# --------------------------------------------------------------------------
+@pytest.fixture
+def mlflow_local(tmp_path, monkeypatch):
+    import mlflow
+
+    uri = f"sqlite:///{(tmp_path / 'mlflow.db').as_posix()}"
+    monkeypatch.setenv("MLFLOW_TRACKING_URI", uri)
+    mlflow.set_tracking_uri(uri)
+    experiment_id = mlflow.create_experiment(
+        "tests", artifact_location=(tmp_path / "artifacts").as_uri())
+    mlflow.set_experiment(experiment_id=experiment_id)
+    yield uri
+    while mlflow.active_run():
+        mlflow.end_run()
