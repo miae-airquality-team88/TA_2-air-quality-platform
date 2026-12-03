@@ -1,0 +1,7 @@
+rang,famille,reglage,run_id,f1,precision,recall,accuracy,roc_auc,test_rows
+1,random_forest,"{'n_estimators': 300, 'max_depth': 12}",8f2182842f4c48338a08a44a15cf59cf,0.886,1.0,0.7953,0.9897,0.9243,2520
+2,logreg,{'C': 0.1},3ec850af0eec47bb88821287a5b21cc2,0.8831,0.9808,0.8031,0.9893,0.9007,2520
+3,random_forest,"{'n_estimators': 100, 'max_depth': None}",d73a9a78f7044a5d995e3d3e25e4d113,0.8821,0.9902,0.7953,0.9893,0.8978,2520
+4,logreg,{'C': 1.0},a133880cb0434a45a6cec5eb648a269f,0.8793,0.9714,0.8031,0.9889,0.904,2520
+5,xgboost,"{'n_estimators': 400, 'max_depth': 6, 'learning_rate': 0.05}",797bbfdb763e4c6cac202326fd71eec0,0.8348,0.932,0.7559,0.9849,0.916,2520
+6,xgboost,"{'n_estimators': 200, 'max_depth': 4, 'learning_rate': 0.1}",f2de90d79ed34c869c94277ee333c27b,0.7837,0.8136,0.7559,0.979,0.9173,2520
