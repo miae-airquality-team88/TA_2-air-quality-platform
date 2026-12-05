@@ -195,6 +195,7 @@ services:
 
     volumes:
       - ./airflow/dags:/opt/airflow/dags
+      - ./airflow/plugins:/opt/airflow/plugins            # opérateurs personnalisés (AQ-51)
       - ./common:/opt/airflow/project/common
       - ./orchestration:/opt/airflow/project/orchestration
       - ./mlops:/opt/airflow/project/mlops                 # Phase 3 (AQ-46)

@@ -72,6 +72,7 @@ jobs:
             -e PYTHONPATH=/opt/airflow/project \
             -e AIRFLOW__CORE__LOAD_EXAMPLES=false \
             -v "$PWD/airflow/dags:/opt/airflow/dags" \
+            -v "$PWD/airflow/plugins:/opt/airflow/plugins" \
             -v "$PWD/common:/opt/airflow/project/common" \
             -v "$PWD/orchestration:/opt/airflow/project/orchestration" \
             -v "$PWD/mlops:/opt/airflow/project/mlops" \
@@ -85,6 +86,7 @@ jobs:
             -e PYTHONPATH=/opt/airflow/project \
             -e AIRFLOW__CORE__LOAD_EXAMPLES=false \
             -v "$PWD/airflow/dags:/opt/airflow/dags" \
+            -v "$PWD/airflow/plugins:/opt/airflow/plugins" \
             -v "$PWD/airflow/tests:/opt/airflow/dag_tests" \
             -v "$PWD/common:/opt/airflow/project/common" \
             -v "$PWD/orchestration:/opt/airflow/project/orchestration" \
