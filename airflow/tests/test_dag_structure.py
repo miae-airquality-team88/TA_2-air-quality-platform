@@ -82,3 +82,10 @@ def test_dag_quotidien_utilise_mlflow(dagbag):
     assert upstream(dag, "evaluate") == {"train"}
     assert dag.get_task("deploy_model").source_task_id == "evaluate"
 
+
+
+def test_modele_retenu_par_la_comparaison(dagbag):
+    """AQ-66 : le DAG entraîne le modèle choisi par la comparaison (AQ-48)."""
+    train = dagbag.dags["air_quality_daily"].get_task("train")
+    assert train.model_family == "random_forest"
+    assert train.model_params == {"n_estimators": 300, "max_depth": 12}

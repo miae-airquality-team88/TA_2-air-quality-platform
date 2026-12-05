@@ -164,7 +164,8 @@ with DAG(
 
     train = MLflowTrainOperator(task_id="train", day=DAY,
                                 model_family="random_forest",
-                                model_params={"n_estimators": 100})
+                                # modèle retenu par AQ-48 (docs/metrics/comparaison-modeles.md)
+                                model_params={"n_estimators": 300, "max_depth": 12})
 
     evaluate = PythonOperator(task_id="evaluate", python_callable=_evaluate)
 
