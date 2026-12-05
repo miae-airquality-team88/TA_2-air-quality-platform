@@ -73,3 +73,12 @@ def test_dag_surveillance(dagbag):
     assert dag.schedule_interval == "*/15 * * * *"
     assert dag.catchup is False
     assert [t.task_id for t in dag.tasks] == ["check_streaming"]
+def test_dag_quotidien_utilise_mlflow(dagbag):
+    """Phase 3 (AQ-51) : entraînement et promotion passent par les opérateurs MLflow."""
+    dag = dagbag.dags["air_quality_daily"]
+    assert type(dag.get_task("train")).__name__ == "MLflowTrainOperator"
+    assert type(dag.get_task("deploy_model")).__name__ == "MLflowPromoteOperator"
+    assert dag.get_task("train").day == "{{ params.day or data_interval_start | ds }}"
+    assert upstream(dag, "evaluate") == {"train"}
+    assert dag.get_task("deploy_model").source_task_id == "evaluate"
+
