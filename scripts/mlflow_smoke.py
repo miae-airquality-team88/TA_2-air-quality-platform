@@ -12,6 +12,7 @@ import socket
 from datetime import datetime, timezone
 
 import mlflow
+
 from common.config import MLFLOW_TRACKING_URI
 
 SMOKE_EXPERIMENT = "smoke-tests"

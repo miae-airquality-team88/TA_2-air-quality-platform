@@ -12,4 +12,5 @@ select = ["E", "F", "I", "W"]
 
 [tool.ruff.lint.isort]
 # Le dossier airflow/ du dépôt contient nos DAGs : ce n'est pas le package Airflow
-known-third-party = ["airflow"]
+# Idem pour mlflow/ (image du serveur MLflow) et api/ : MLflow reste une bibliothèque externe
+known-third-party = ["airflow", "mlflow"]

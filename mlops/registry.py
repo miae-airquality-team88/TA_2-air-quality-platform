@@ -25,8 +25,9 @@ from contextlib import contextmanager
 from datetime import datetime, timezone
 
 import mlflow
-from common.config import MLFLOW_MODEL_NAME
 from mlflow import MlflowClient
+
+from common.config import MLFLOW_MODEL_NAME
 from orchestration.deploy import DEPLOY_TASK, PRIMARY_METRIC, SKIP_TASK, is_better
 
 PRODUCTION_ALIAS = "production"

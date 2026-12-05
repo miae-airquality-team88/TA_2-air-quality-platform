@@ -1,11 +1,11 @@
 """Tests du traçage MLflow et des expérimentations (AQ-48), sur un MLflow local."""
 from datetime import date
 
+import mlflow
 import numpy as np
 import pandas as pd
 import pytest
 
-import mlflow
 from mlops import tracking
 from mlops.experiments import latest_extract_day, run_experiments, to_markdown
 from orchestration.training import NotEnoughDataError

@@ -6,9 +6,8 @@ from datetime import date
 from hashlib import blake2b
 from pathlib import Path
 
-from pandas.util import hash_pandas_object
-
 import mlflow
+from pandas.util import hash_pandas_object
 
 DAY_IN_NAME = re.compile(r"(\d{4}-\d{2}-\d{2})")
 

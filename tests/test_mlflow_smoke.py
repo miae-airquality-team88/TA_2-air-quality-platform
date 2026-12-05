@@ -1,5 +1,6 @@
 """Tests du script de vérification MLflow (AQ-46), sur un MLflow local."""
 import mlflow
+
 from scripts.mlflow_smoke import smoke_run
 
 
