@@ -1,10 +1,10 @@
 """Tests du Model Registry (AQ-49), sur un MLflow local (SQLite)."""
-import pytest
-from sklearn.dummy import DummyClassifier
-
 import mlflow
 import mlflow.sklearn
+import pytest
 from mlflow import MlflowClient
+from sklearn.dummy import DummyClassifier
+
 from mlops import registry
 
 NAME = "modele_de_test"

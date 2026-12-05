@@ -70,6 +70,7 @@ def _aggregate(day):
 def _evaluate(ti):
     """Contrôle qualité du modèle (AQ-47) puis enregistrement en Staging (AQ-49)."""
     import mlflow
+
     from common.config import MLFLOW_TRACKING_URI
     from mlops.model_gate import log_gate_result, validate_model
     from mlops.registry import decision_reason, register_candidate
@@ -90,6 +91,7 @@ def _evaluate(ti):
 
 def _choose_branch(ti):
     import mlflow
+
     from common.config import MLFLOW_TRACKING_URI
     from mlops.registry import choose_branch
 
@@ -99,6 +101,7 @@ def _choose_branch(ti):
 
 def _skip_deploy(ti):
     import mlflow
+
     from common.config import MLFLOW_TRACKING_URI
     from mlops.registry import reject
 

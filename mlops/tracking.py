@@ -17,7 +17,10 @@ résultats restent comparables avec le modèle de référence (AQ-32).
 """
 from contextlib import nullcontext
 
+import mlflow
+import mlflow.sklearn
 import numpy as np
+from mlflow.models import infer_signature
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import (
@@ -32,10 +35,7 @@ from sklearn.model_selection import train_test_split
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
-import mlflow
-import mlflow.sklearn
 from common.config import MLFLOW_EXPERIMENT, MLFLOW_TRACKING_URI
-from mlflow.models import infer_signature
 from orchestration.training import (
     MIN_POSITIVES,
     MIN_ROWS,

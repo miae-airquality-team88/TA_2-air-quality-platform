@@ -48,6 +48,7 @@ class MLflowTrainOperator(BaseOperator):
         from datetime import date
 
         import mlflow
+
         from common.config import EXTRACTS_DIR
         from common.db import get_connection
         from mlops import lineage, tracking
@@ -97,6 +98,7 @@ class MLflowPromoteOperator(BaseOperator):
 
     def execute(self, context):
         import mlflow
+
         from common.config import MLFLOW_MODEL_NAME, MLFLOW_TRACKING_URI
         from mlops import registry
 

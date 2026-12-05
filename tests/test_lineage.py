@@ -4,10 +4,10 @@ import json
 from datetime import date
 from pathlib import Path
 
+import mlflow
 import pandas as pd
 import pytest
 
-import mlflow
 from mlops.lineage import dataset_summary, days_from_files, load_quality_checks, log_training_data
 
 FILES = ["data/extracts/measurements_2026-11-24.csv", "data/extracts/measurements_2026-11-25.csv"]
