@@ -18,3 +18,8 @@ mlflow==2.22.5
 # MLflow 2.22 ne fonctionne pas avec SQLAlchemy 2.1 : version figée
 sqlalchemy==2.0.58
 xgboost-cpu==2.1.4
+# --- API de prédiction (Phase 3, AQ-53) ---
+fastapi==0.115.12
+uvicorn==0.34.0
+# httpx : client HTTP utilisé par les tests de l'API (TestClient)
+httpx==0.28.1
