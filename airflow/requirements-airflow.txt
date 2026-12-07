@@ -5,6 +5,8 @@ pandas==2.1.4
 psycopg2-binary==2.9.10
 scikit-learn==1.5.2
 python-dotenv==1.0.1
+# Métadonnées YAML du catalogue ; version fixée par les contraintes Airflow
+PyYAML
 # Tests de structure des DAGs exécutés dans l'image (AQ-42)
 pytest==8.3.4
 # Client MLflow léger (sans serveur) pour tracer et enregistrer les modèles (AQ-46)

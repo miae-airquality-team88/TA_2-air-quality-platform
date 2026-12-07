@@ -89,3 +89,13 @@ def test_modele_retenu_par_la_comparaison(dagbag):
     train = dagbag.dags["air_quality_daily"].get_task("train")
     assert train.model_family == "random_forest"
     assert train.model_params == {"n_estimators": 300, "max_depth": 12}
+
+
+def test_dag_du_catalogue(dagbag):
+    """AQ-61 : rafraîchissement automatique du catalogue, une fois par jour."""
+    dag = dagbag.dags["catalog_refresh"]
+    assert dag.schedule_interval == "@daily"
+    assert dag.catchup is False and dag.max_active_runs == 1
+    assert [task.task_id for task in dag.tasks] == ["refresh_catalog"]
+    task = dag.get_task("refresh_catalog")
+    assert task.retries >= 1 and task.on_failure_callback
