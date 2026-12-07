@@ -108,4 +108,4 @@ jobs:
       - name: Vérifier la syntaxe du docker-compose
         run: |
           cp .env.example .env
-          docker compose --profile app --profile airflow --profile mlflow config --quiet
+          docker compose --profile app --profile airflow --profile mlflow --profile dashboards config --quiet
