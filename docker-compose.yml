@@ -184,6 +184,8 @@ services:
       MODEL_MIN_F1: ${MODEL_MIN_F1:-0.6}
       MODEL_MIN_RECALL: ${MODEL_MIN_RECALL:-0.5}
       MODEL_MIN_TEST_ROWS: ${MODEL_MIN_TEST_ROWS:-100}
+      # Surveillance du modèle (AQ-55) : seuil de dérive PSI, réglable dans le .env
+      DRIFT_PSI_THRESHOLD: ${DRIFT_PSI_THRESHOLD:-0.25}
       # Alertes (AQ-38) : canal slack | email | aucun, réglé dans le .env
       ALERT_CHANNEL: ${ALERT_CHANNEL:-aucun}
       SLACK_WEBHOOK_URL: ${SLACK_WEBHOOK_URL:-}
