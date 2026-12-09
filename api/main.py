@@ -11,11 +11,15 @@ puis rechargé automatiquement quand une nouvelle version est promue.
 Lancement sur Windows (MLflow démarré) :
     uvicorn api.main:app --reload --port 8000
 """
+import time
+import uuid
 from contextlib import asynccontextmanager
+from datetime import datetime, timezone
 
 import mlflow
-from fastapi import FastAPI, HTTPException
+from fastapi import BackgroundTasks, FastAPI, HTTPException
 
+from api.prediction_log import log_predictions
 from api.schemas import PredictRequest, PredictResponse
 from common.config import MLFLOW_TRACKING_URI
 from mlops.scoring import ModelUnavailable, ProductionModel
@@ -80,10 +84,22 @@ def model_info():
 
 
 @app.post("/predict", response_model=PredictResponse)
-def predict(request: PredictRequest):
+def predict(request: PredictRequest, background_tasks: BackgroundTasks):
+    requested_at = datetime.now(timezone.utc)
     model = get_model()
     model.refresh_if_changed()
     if not model.ready:
         raise HTTPException(status_code=503, detail="Aucun modèle en production chargé")
     messages = [m.model_dump(mode="json") for m in request.measurements]
-    return {"model_version": model.version, "predictions": model.predict(messages)}
+    started = time.perf_counter()
+    predictions = model.predict(messages)
+    duration_ms = (time.perf_counter() - started) * 1000
+    request_id = uuid.uuid4().hex
+    background_tasks.add_task(
+        log_predictions, request_id, messages, predictions, duration_ms, requested_at=requested_at,
+    )
+    return {
+        "model_version": predictions[0]["model_version"] if predictions else model.version,
+        "request_id": request_id,
+        "predictions": predictions,
+    }

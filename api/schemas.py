@@ -75,4 +75,5 @@ class PredictResponse(BaseModel):
     )
 
     model_version: str
+    request_id: str = Field(..., description="Identifiant de l'appel dans le journal (AQ-57)")
     predictions: list[Prediction]

@@ -37,6 +37,12 @@ def client():
     return TestClient(app)       # sans « with » : le démarrage (lifespan) n'est pas exécuté
 
 
+@pytest.fixture(autouse=True)
+def sans_journal(monkeypatch):
+    """Ces tests de contrat ne dépendent pas de PostgreSQL."""
+    monkeypatch.setattr("api.main.log_predictions", lambda *args, **kwargs: 0)
+
+
 def test_health(client):
     body = client.get("/health").json()
     assert body["status"] == "ok" and body["model_version"] == "7"
