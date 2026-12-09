@@ -1,0 +1,4 @@
+etape,source,messages,moyenne_ms,p50_ms,p95_ms,max_ms
+kafka_vers_db,simulator,1553,1529.2,1068.1,3066.2,4071.1
+kafka_vers_traitement,simulator,1553,94.0,61.0,103.4,1580.0
+traitement_vers_db,simulator,1553,1435.2,1009.8,2978.7,3008.0
