@@ -1,0 +1,134 @@
+# =============================================================
+#  Description du catalogue de données (AQ-61)
+#  Ce fichier décrit ce qu'on ne peut pas deviner automatiquement :
+#  le rôle de chaque jeu de données, son responsable et sa LIGNÉE.
+#  Tout le reste (colonnes, types, volumes, fraîcheur, complétude) est lu
+#  automatiquement dans PostgreSQL par le DAG catalog_refresh.
+#
+#  Pour une table :
+#    time_column       colonne horodatée -> fraîcheur
+#    required_columns  colonnes qui doivent être remplies -> complétude
+#    max_age_hours     au-delà : « en_retard »
+# =============================================================
+datasets:
+  # --- Sources --------------------------------------------------
+  - name: capteurs_simules
+    kind: source
+    description: "5 capteurs IoT simulés (PM2.5, PM10, NO2, O3, température, humidité), anomalies injectées et étiquetées"
+    owner: Ismail
+    location: ingestion/simulator.py
+  - name: openaq_3847229
+    kind: source
+    description: "Station réelle OpenAQ 3847229 : historique horaire, rejoué au format du contrat"
+    owner: Aziz
+    location: "API OpenAQ v3 (ingestion/openaq_fetch.py)"
+
+  # --- Topics Kafka -----------------------------------------------
+  - name: raw_data
+    kind: topic
+    description: "Mesures brutes au format du contrat de données (3 partitions, clé = sensor_id, rétention 7 jours)"
+    owner: Ismail
+    location: "Kafka, topic raw_data"
+  - name: processed_data
+    kind: topic
+    description: "Mesures validées et enrichies : fenêtres 5/15 min, contrôle qualité, score du modèle"
+    owner: Ismail
+    location: "Kafka, topic processed_data"
+  - name: anomalies_topic
+    kind: topic
+    description: "Une entrée par anomalie détectée par les règles métier (rétention 30 jours)"
+    owner: Abderrahim
+    location: "Kafka, topic anomalies"
+
+  # --- Tables PostgreSQL ------------------------------------------
+  - name: measurements
+    kind: table
+    description: "Mesures nettoyées en temps réel, avec traçabilité Kafka et score du modèle en production"
+    owner: Dris
+    time_column: measured_at
+    required_columns: [pm2_5, pm10, no2, o3, temperature, humidity]
+    max_age_hours: 26
+  - name: anomalies
+    kind: table
+    description: "Anomalies détectées par les règles métier (qualité, seuils OMS, pics, capteur bloqué)"
+    owner: Abderrahim
+    time_column: measured_at
+    required_columns: [category, anomaly_type, severity]
+    max_age_hours: 26
+  - name: daily_aggregates
+    kind: table
+    description: "Agrégats quotidiens par capteur : moyennes, maximums, complétude, nombre d'anomalies"
+    owner: Dris
+    time_column: day
+    required_columns: [measurement_count]
+    max_age_hours: 50
+  - name: quality_checks
+    kind: table
+    description: "Résultats des contrôles qualité quotidiens (volume, complétude, fraîcheur)"
+    owner: Dris
+    time_column: checked_at
+    required_columns: [check_name, passed]
+    max_age_hours: 50
+  - name: pipeline_heartbeats
+    kind: table
+    description: "Signal d'activité du consumer streaming (toutes les 30 s), avec son retard Kafka"
+    owner: Ismail
+    time_column: last_seen
+    max_age_hours: 1
+  - name: pipeline_alerts
+    kind: table
+    description: "Historique des alertes envoyées (échecs de tâches, consumer arrêté, dérive)"
+    owner: Ismail
+    time_column: created_at
+  - name: model_monitoring
+    kind: table
+    description: "Performance réelle du modèle en production et dérive (PSI), une ligne par jour"
+    owner: Abderrahim
+    time_column: computed_at
+    required_columns: [f1, max_psi]
+    max_age_hours: 50
+  - name: model_drift
+    kind: table
+    description: "Dérive (PSI) de chaque variable, une ligne par jour et par variable"
+    owner: Abderrahim
+    time_column: day
+    max_age_hours: 50
+  - name: predictions
+    kind: table
+    description: "Journal des prédictions de l'API : entrée, résultat, version du modèle, durée"
+    owner: Dris
+    time_column: requested_at
+    required_columns: [probability, model_version]
+
+  # --- Fichiers et modèle -----------------------------------------
+  - name: extracts
+    kind: fichier
+    description: "Copie figée des mesures de chaque journée (data/extracts/measurements_AAAA-MM-JJ.csv)"
+    owner: Abderrahim
+    location: data/extracts/
+  - name: air_quality_anomaly_model
+    kind: modele
+    description: "Modèle de détection d'anomalies (Registry MLflow, version en Production)"
+    owner: Aziz
+    location: "models:/air_quality_anomaly_model@production"
+
+# =============================================================
+#  Lignée : quelle transformation crée quel jeu de données
+# =============================================================
+lineage:
+  - {source: capteurs_simules, target: raw_data, transformation: "Envoi des mesures simulées (acks=all)", job: ingestion.producer}
+  - {source: openaq_3847229, target: raw_data, transformation: "Rejeu de l'historique au format du contrat", job: ingestion.openaq_replay}
+  - {source: raw_data, target: processed_data, transformation: "Validation, fenêtres glissantes, règles métier, score du modèle", job: streaming.consumer}
+  - {source: raw_data, target: anomalies_topic, transformation: "Publication des anomalies détectées", job: streaming.consumer}
+  - {source: raw_data, target: measurements, transformation: "Écriture par lots, idempotente", job: streaming.consumer}
+  - {source: raw_data, target: anomalies, transformation: "Écriture des anomalies, idempotente", job: streaming.consumer}
+  - {source: raw_data, target: pipeline_heartbeats, transformation: "Signal d'activité toutes les 30 s", job: streaming.consumer}
+  - {source: measurements, target: extracts, transformation: "Copie figée de la journée", job: "air_quality_daily.extract"}
+  - {source: measurements, target: quality_checks, transformation: "Contrôles volume, complétude, fraîcheur", job: "air_quality_daily.validate_quality"}
+  - {source: measurements, target: daily_aggregates, transformation: "Agrégats quotidiens + réconciliation", job: "air_quality_daily.aggregate"}
+  - {source: extracts, target: air_quality_anomaly_model, transformation: "Entraînement, contrôle, Registry", job: "air_quality_daily.train (MLflowTrainOperator)"}
+  - {source: air_quality_anomaly_model, target: processed_data, transformation: "Score en temps réel", job: streaming.consumer}
+  - {source: air_quality_anomaly_model, target: predictions, transformation: "Prédictions de l'API", job: "api (POST /predict)"}
+  - {source: air_quality_anomaly_model, target: model_monitoring, transformation: "Performance réelle du jour", job: "model_monitoring.monitor"}
+  - {source: extracts, target: model_monitoring, transformation: "Dérive (PSI) par rapport à l'entraînement", job: "model_monitoring.monitor"}
+  - {source: extracts, target: model_drift, transformation: "PSI par variable", job: "model_monitoring.monitor"}

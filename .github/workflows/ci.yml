@@ -76,6 +76,7 @@ jobs:
             -v "$PWD/common:/opt/airflow/project/common" \
             -v "$PWD/orchestration:/opt/airflow/project/orchestration" \
             -v "$PWD/mlops:/opt/airflow/project/mlops" \
+            -v "$PWD/catalog:/opt/airflow/project/catalog" \
             -v "$PWD/streaming:/opt/airflow/project/streaming" \
             -v "$PWD/scripts:/opt/airflow/project/scripts" \
             air-quality-airflow:ci \
@@ -91,6 +92,7 @@ jobs:
             -v "$PWD/common:/opt/airflow/project/common" \
             -v "$PWD/orchestration:/opt/airflow/project/orchestration" \
             -v "$PWD/mlops:/opt/airflow/project/mlops" \
+            -v "$PWD/catalog:/opt/airflow/project/catalog" \
             -v "$PWD/streaming:/opt/airflow/project/streaming" \
             -v "$PWD/scripts:/opt/airflow/project/scripts" \
             air-quality-airflow:ci \

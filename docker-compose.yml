@@ -199,6 +199,7 @@ services:
       - ./common:/opt/airflow/project/common
       - ./orchestration:/opt/airflow/project/orchestration
       - ./mlops:/opt/airflow/project/mlops                 # Phase 3 (AQ-46)
+      - ./catalog:/opt/airflow/project/catalog             # catalogue (AQ-61)
       - ./streaming:/opt/airflow/project/streaming
       - ./scripts:/opt/airflow/project/scripts
       - ./schemas:/opt/airflow/project/schemas
