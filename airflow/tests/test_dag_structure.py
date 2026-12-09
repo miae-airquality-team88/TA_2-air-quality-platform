@@ -31,7 +31,7 @@ def test_les_trois_dags_existent(dagbag):
 
 
 @pytest.mark.parametrize("dag_id", ["air_quality_daily", "air_quality_backfill",
-                                    "streaming_monitor"])
+                                    "streaming_monitor", "model_monitoring"])
 def test_reglages_communs(dagbag, dag_id):
     dag = dagbag.dags[dag_id]
     for task in dag.tasks:
@@ -99,3 +99,11 @@ def test_dag_du_catalogue(dagbag):
     assert [task.task_id for task in dag.tasks] == ["refresh_catalog"]
     task = dag.get_task("refresh_catalog")
     assert task.retries >= 1 and task.on_failure_callback
+
+
+def test_dag_de_surveillance_du_modele(dagbag):
+    """AQ-55 : extraction, surveillance puis alerte, une fois par jour."""
+    dag = dagbag.dags["model_monitoring"]
+    assert dag.schedule_interval == "@daily" and dag.catchup is False
+    assert upstream(dag, "monitor") == {"extract"}
+    assert upstream(dag, "alert_on_drift") == {"monitor"}
