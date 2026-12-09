@@ -22,6 +22,9 @@ COPY common ./common
 COPY schemas ./schemas
 COPY ingestion ./ingestion
 COPY streaming ./streaming
+# Score du modèle en production dans le streaming (AQ-54)
+COPY orchestration ./orchestration
+COPY mlops ./mlops
 COPY scripts ./scripts
 COPY sql ./sql
 

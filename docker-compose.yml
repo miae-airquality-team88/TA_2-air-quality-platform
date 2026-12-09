@@ -111,6 +111,9 @@ services:
       KAFKA_BOOTSTRAP_SERVERS: kafka:29092
       POSTGRES_HOST: postgres
       POSTGRES_PORT: "5432"
+      MLFLOW_TRACKING_URI: http://mlflow:5000     # score du modèle en production (AQ-54)
+      MLFLOW_HTTP_REQUEST_MAX_RETRIES: "1"     # bascule vite sur les règles si MLflow est absent (AQ-54)
+      MLFLOW_HTTP_REQUEST_TIMEOUT: "5"
     depends_on:
       kafka:
         condition: service_healthy
