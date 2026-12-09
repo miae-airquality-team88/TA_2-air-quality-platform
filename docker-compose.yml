@@ -256,10 +256,42 @@ services:
     networks:
       - airquality-net
 
+  # -----------------------------------------------------------
+  # Grafana (AQ-62) : tableaux de bord provisionnés depuis grafana/
+  #   docker compose --profile dashboards up -d
+  #   python -m scripts.grafana_reader     (une fois : compte en lecture seule)
+  # Interface : http://localhost:3000 (admin / GRAFANA_ADMIN_PASSWORD)
+  # -----------------------------------------------------------
+  grafana:
+    image: grafana/grafana-oss:11.3.0
+    container_name: aq-grafana
+    profiles: ["dashboards"]
+    ports:
+      - "3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/qualite-air-temps-reel.json
+      # lus par grafana/provisioning/datasources/datasources.yml
+      POSTGRES_DB: ${POSTGRES_DB}
+      GRAFANA_READER_PASSWORD: ${GRAFANA_READER_PASSWORD}
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana_data:/var/lib/grafana
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - airquality-net
+
 volumes:
   pg_data:
   airflow_logs:
   mlflow_artifacts:
+  grafana_data:
 
 networks:
   airquality-net:

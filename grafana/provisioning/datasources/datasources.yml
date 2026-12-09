@@ -1,0 +1,51 @@
+# =============================================================
+#  Sources de données Grafana, chargées automatiquement au démarrage (AQ-62)
+#  Trois bases du même serveur PostgreSQL, lues par un compte EN LECTURE
+#  SEULE (grafana_reader, créé par scripts/grafana_reader.py).
+#  Les « uid » sont fixes : les tableaux de bord y font référence.
+# =============================================================
+apiVersion: 1
+
+datasources:
+  - name: Qualité de l'air
+    uid: aq-postgres
+    type: grafana-postgresql-datasource
+    url: postgres:5432
+    user: grafana_reader
+    isDefault: true
+    editable: false
+    jsonData:
+      database: $POSTGRES_DB
+      sslmode: disable
+      postgresVersion: 1600
+      timescaledb: false
+    secureJsonData:
+      password: $GRAFANA_READER_PASSWORD
+
+  - name: Airflow (métadonnées)
+    uid: aq-airflow
+    type: grafana-postgresql-datasource
+    url: postgres:5432
+    user: grafana_reader
+    editable: false
+    jsonData:
+      database: airflow
+      sslmode: disable
+      postgresVersion: 1600
+      timescaledb: false
+    secureJsonData:
+      password: $GRAFANA_READER_PASSWORD
+
+  - name: MLflow (Registry)
+    uid: aq-mlflow
+    type: grafana-postgresql-datasource
+    url: postgres:5432
+    user: grafana_reader
+    editable: false
+    jsonData:
+      database: mlflow
+      sslmode: disable
+      postgresVersion: 1600
+      timescaledb: false
+    secureJsonData:
+      password: $GRAFANA_READER_PASSWORD
