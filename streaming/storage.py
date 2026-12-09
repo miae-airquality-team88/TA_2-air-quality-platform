@@ -34,6 +34,7 @@ MEASUREMENT_COLUMNS = [
     "pm2_5_mean_5min", "pm2_5_mean_15min", "pm10_mean_5min", "pm10_mean_15min",
     "is_valid", "issue_count", "anomaly_count", "injected_anomaly",
     "kafka_partition", "kafka_offset", "kafka_timestamp", "processed_at",
+    "ml_anomaly_score", "ml_model_version",          # score du modèle en production (AQ-54)
 ]
 ANOMALY_COLUMNS = [
     "sensor_id", "source", "measured_at", "category", "anomaly_type", "parameter",
@@ -59,6 +60,7 @@ def processed_to_row(processed, partition=None, offset=None):
         quality.get("is_valid", True), len(quality.get("issues", [])),
         processed.get("anomaly_count", 0), processed.get("injected_anomaly"),
         partition, offset, processed.get("kafka_timestamp"), processed.get("processed_at"),
+        processed.get("ml_anomaly_score"), processed.get("ml_model_version"),
     )
 
 

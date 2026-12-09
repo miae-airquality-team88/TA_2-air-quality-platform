@@ -7,7 +7,8 @@ traitement, écrites par l'équipe :
              ──► 2. validation + nettoyage           (AQ-13, streaming/validation.py)
              ──► 3. fenêtres glissantes 5/15 min      (AQ-20, streaming/windows.py)
              ──► 4. règles métier -> anomalies        (AQ-21, streaming/rules.py)
-             ──► 5. publication processed_data + anomalies (AQ-19, streaming/publisher.py)
+             ──► 5. score du modèle en production, par lots de 50 (AQ-54, streaming/ml_scoring.py)
+             ──► 5b. publication processed_data + anomalies (AQ-19, streaming/publisher.py)
              ──► 6. écriture PostgreSQL par lots      (AQ-22, streaming/storage.py)
              ──► 7. validation des offsets Kafka (commit) APRÈS l'écriture en base
              ──► toutes les 30 s : signal d'activité (heartbeat) dans PostgreSQL (AQ-34),
@@ -19,7 +20,8 @@ et la base ignore ceux déjà enregistrés (idempotence) : rien n'est perdu,
 rien n'est en double.
 
 Usage (depuis la racine du dépôt ; Kafka et PostgreSQL démarrés, tables créées) :
-    python -m streaming.consumer
+    python -m streaming.consumer            # règles + score du modèle (MLflow démarré)
+    python -m streaming.consumer --no-ml    # règles seules (comparaison de latence)
 Arrêt propre : Ctrl+C.
 """
 import argparse
@@ -140,9 +142,33 @@ def _heartbeat(conn, consumer, pipeline, storage, status, last_measured_at):
         print(f"Signal d'activité non envoyé : {exc}")
 
 
-def run(batch_size=50, max_wait_s=2.0, report_every=100):
+class PendingBatch:
+    """Messages traités en attente du score ML (AQ-54), au plus `size` ou `max_wait_s`."""
+
+    def __init__(self, size=50, max_wait_s=0.5):
+        self.size = size
+        self.max_wait_s = max_wait_s
+        self.items = []          # (message traité ou None, anomalies, partition, offset)
+        self._first_at = None
+
+    def add(self, processed, anomalies, partition, offset):
+        if not self.items:
+            self._first_at = time.monotonic()
+        self.items.append((processed, anomalies, partition, offset))
+
+    def due(self):
+        return bool(self.items) and (len(self.items) >= self.size
+                                     or time.monotonic() - self._first_at >= self.max_wait_s)
+
+    def take(self):
+        items, self.items = self.items, []
+        return items
+
+
+def run(batch_size=50, max_wait_s=2.0, report_every=100, use_ml=True):
     from common.db import get_connection
     from ingestion.producer import build_producer
+    from streaming.ml_scoring import StreamScorer
     from streaming.publisher import publish
     from streaming.storage import Storage
 
@@ -151,6 +177,19 @@ def run(batch_size=50, max_wait_s=2.0, report_every=100):
     conn = get_connection()
     storage = Storage(conn, batch_size=batch_size, max_wait_s=max_wait_s)
     pipeline = StreamPipeline()
+    scorer = StreamScorer(enabled=use_ml)
+    pending = PendingBatch(size=batch_size)
+
+    def release_pending():
+        """Score ML du lot, puis publication et mise en attente d'écriture."""
+        nonlocal last_measured_at
+        items = pending.take()
+        scorer.score_batch([processed for processed, _, _, _ in items])
+        for processed, anomalies, partition, offset in items:
+            publish(producer, processed, anomalies)
+            storage.add(processed, anomalies, partition, offset)
+            if processed is not None:
+                last_measured_at = processed["timestamp"]
 
     consumer.subscribe([TOPIC_RAW])
     print(f"Consumer '{GROUP_ID}' à l'écoute de {TOPIC_RAW} ({KAFKA_BOOTSTRAP_SERVERS}). "
@@ -166,12 +205,13 @@ def run(batch_size=50, max_wait_s=2.0, report_every=100):
                 print(f"Erreur Kafka : {msg.error()}")
             else:
                 processed, anomalies = pipeline.process(msg.value(), msg.timestamp()[1])
-                publish(producer, processed, anomalies)
-                storage.add(processed, anomalies, msg.partition(), msg.offset())
-                if processed is not None:
-                    last_measured_at = processed["timestamp"]
+                pending.add(processed, anomalies, msg.partition(), msg.offset())
 
-            if storage.flush_if_due():
+            if pending.due():
+                release_pending()
+
+            # On ne valide les offsets Kafka que si TOUT ce qui a été lu est écrit en base
+            if not pending.items and storage.flush_if_due():
                 producer.flush(5)
                 consumer.commit(asynchronous=False)
 
@@ -183,10 +223,12 @@ def run(batch_size=50, max_wait_s=2.0, report_every=100):
             if read != last_count and (read - last_count >= report_every
                                        or time.monotonic() - last_report > 30):
                 print(pipeline.summary())
+                print(scorer.summary())
                 last_report, last_count = time.monotonic(), read
     except KeyboardInterrupt:
         print("Arrêt demandé…")
     finally:
+        release_pending()
         storage.flush()
         producer.flush(10)
         try:
@@ -197,6 +239,7 @@ def run(batch_size=50, max_wait_s=2.0, report_every=100):
         consumer.close()
         conn.close()
         print("Bilan :", pipeline.summary())
+        print("Bilan :", scorer.summary())
         print(f"Écrit en base : {storage.total['measurements']} mesures, "
               f"{storage.total['anomalies']} anomalies.")
 
@@ -205,8 +248,10 @@ def main():
     parser = argparse.ArgumentParser(description="Consumer streaming raw_data -> PostgreSQL")
     parser.add_argument("--batch-size", type=int, default=50, help="taille des lots en base")
     parser.add_argument("--max-wait", type=float, default=2.0, help="secondes max avant écriture")
+    parser.add_argument("--no-ml", action="store_true",
+                        help="sans score du modèle (pour comparer la latence, AQ-54)")
     args = parser.parse_args()
-    run(batch_size=args.batch_size, max_wait_s=args.max_wait)
+    run(batch_size=args.batch_size, max_wait_s=args.max_wait, use_ml=not args.no_ml)
 
 
 if __name__ == "__main__":

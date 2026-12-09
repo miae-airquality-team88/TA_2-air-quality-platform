@@ -96,3 +96,8 @@ CREATE TABLE IF NOT EXISTS daily_aggregates (
     computed_at        TIMESTAMPTZ NOT NULL DEFAULT clock_timestamp(),
     PRIMARY KEY (day, sensor_id)
 );
+
+-- Score du modèle en production, calculé par le streaming (AQ-54).
+-- « ADD COLUMN IF NOT EXISTS » : s'applique aussi aux bases déjà créées.
+ALTER TABLE measurements ADD COLUMN IF NOT EXISTS ml_anomaly_score DOUBLE PRECISION;
+ALTER TABLE measurements ADD COLUMN IF NOT EXISTS ml_model_version TEXT;
