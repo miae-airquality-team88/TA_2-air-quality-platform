@@ -1,0 +1,15 @@
+# =============================================================
+#  Dépendances de l'image de l'API (AQ-58) : le strict nécessaire
+#  pour charger le modèle du Registry et répondre aux requêtes.
+#  Versions identiques à requirements.txt (même comportement partout).
+# =============================================================
+fastapi==0.115.12
+uvicorn==0.34.0
+pydantic==2.9.2
+python-dotenv==1.0.1
+psycopg2-binary==2.9.10
+pandas==2.2.3
+scikit-learn==1.5.2
+xgboost-cpu==2.1.4
+# Client MLflow léger (sans serveur), même version que le serveur
+mlflow-skinny==2.22.5
