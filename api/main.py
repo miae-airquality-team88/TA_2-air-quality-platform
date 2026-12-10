@@ -1,5 +1,5 @@
 """API de prédiction de la plateforme qualité de l'air (AQ-53).
-
+    GET  /catalog     page web du catalogue de données (AQ-63)
     GET  /health      état de l'API, de MLflow et version du modèle chargée
     GET  /model-info  version en Production, métriques, date de déploiement
     POST /predict     anomalie oui / non (+ probabilité) pour une ou plusieurs mesures
@@ -18,6 +18,7 @@ from datetime import datetime, timezone
 
 import mlflow
 from fastapi import BackgroundTasks, FastAPI, HTTPException
+from fastapi.responses import HTMLResponse
 
 from api.prediction_log import log_predictions
 from api.schemas import PredictRequest, PredictResponse
@@ -82,7 +83,24 @@ def model_info():
         "deployed_at": info.get("deployed_at"),
     }
 
+@app.get("/catalog", response_class=HTMLResponse)
+def catalog():
+    """Page web du catalogue de données (AQ-63), lue dans les tables catalog_*."""
+    from api.catalog_page import load_catalog, render_catalog
+    from common.db import get_connection
 
+    try:
+        conn = get_connection()
+    except Exception as exc:
+        raise HTTPException(
+            status_code=503,
+            detail=f"Base de données injoignable : {exc}"
+        ) from exc
+
+    try:
+        return render_catalog(load_catalog(conn))
+    finally:
+        conn.close()
 @app.post("/predict", response_model=PredictResponse)
 def predict(request: PredictRequest, background_tasks: BackgroundTasks):
     requested_at = datetime.now(timezone.utc)
