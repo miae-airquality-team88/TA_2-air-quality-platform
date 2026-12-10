@@ -107,3 +107,12 @@ def test_dag_de_surveillance_du_modele(dagbag):
     assert dag.schedule_interval == "@daily" and dag.catchup is False
     assert upstream(dag, "monitor") == {"extract"}
     assert upstream(dag, "alert_on_drift") == {"monitor"}
+
+
+def test_reentrainement_sur_derive(dagbag):
+    """AQ-59 : la dérive relance le DAG quotidien, sinon rien."""
+    dag = dagbag.dags["model_monitoring"]
+    assert upstream(dag, "decide_retrain") == {"monitor"}
+    assert upstream(dag, "trigger_retrain") == {"decide_retrain"}
+    assert upstream(dag, "no_retrain") == {"decide_retrain"}
+    assert dag.get_task("trigger_retrain").trigger_dag_id == "air_quality_daily"
