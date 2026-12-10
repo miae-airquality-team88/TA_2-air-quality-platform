@@ -25,6 +25,10 @@ Plateforme DataOps/MLOps de détection d’anomalies de qualité de l’air
 | Kafka (depuis un conteneur) | `kafka:29092` |
 | PostgreSQL | `localhost:5433` |
 | Kafka UI | http://localhost:8085 |
+| Airflow (profil `airflow`) | http://localhost:8080 |
+| MLflow (profils `mlflow`, `airflow`, `api`) | http://localhost:5000 |
+| API de prédiction (profil `api`) | http://localhost:8000/docs |
+| Grafana (profil `dashboards`) | http://localhost:3000 |
 
 ### Environnement Python
 
