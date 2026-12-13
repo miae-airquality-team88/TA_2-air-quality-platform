@@ -7,6 +7,7 @@ import pytest
 from sklearn.ensemble import RandomForestClassifier
 
 from mlops.monitoring import (
+    EmptyDayError,
     drift_alert,
     drift_report,
     evaluate_on_day,
@@ -108,6 +109,14 @@ def test_journee_stable_sans_alerte(tmp_path):
 def test_extraction_absente(tmp_path):
     with pytest.raises(FileNotFoundError):
         monitor_day("2026-11-25", tmp_path, FakeProduction(day_frame()))
+
+
+def test_journee_vide_signalee(tmp_path):
+    """Plateforme arrêtée un jour : l'extraction existe mais n'a aucune ligne (AQ-78)."""
+    day_frame(seed=1).to_csv(tmp_path / "measurements_2026-11-24.csv", index=False)
+    day_frame().iloc[0:0].to_csv(tmp_path / "measurements_2026-11-25.csv", index=False)
+    with pytest.raises(EmptyDayError, match="Aucune mesure le 2026-11-25"):
+        monitor_day("2026-11-25", tmp_path, FakeProduction(day_frame(seed=3)))
 
 
 def test_enregistrement_idempotent(db_conn, tmp_path):
