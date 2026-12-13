@@ -43,12 +43,12 @@ def test_les_autres_journees_ne_comptent_pas(db_conn):
 
 # --- AQ-34 : fin du traitement streaming ---------------------------------------------------
 
-def heartbeat(conn, last_seen, lag, pending=0, status="running"):
+def heartbeat(conn, last_seen, lag, pending=0, status="running", last_measured_at=None):
     with conn.cursor() as cur:
         cur.execute(
             "INSERT INTO pipeline_heartbeats (component, status, last_seen, consumer_lag, "
-            "pending_rows) VALUES ('aq-streaming', %s, %s, %s, %s)",
-            (status, last_seen, lag, pending),
+            "pending_rows, last_measured_at) VALUES ('aq-streaming', %s, %s, %s, %s, %s)",
+            (status, last_seen, lag, pending, last_measured_at),
         )
     conn.commit()
 
@@ -75,4 +75,34 @@ def test_streaming_signal_trop_ancien(db_conn):
 
 def test_streaming_lot_pas_encore_ecrit(db_conn):
     heartbeat(db_conn, datetime(2026, 11, 17, 1, 0, tzinfo=timezone.utc), lag=0, pending=12)
+    assert is_streaming_done(db_conn, "2026-11-16")[0] is False
+
+
+# --- AQ-79 : flux continu (le retard ne retombe jamais exactement à 0) -----------------------
+
+def utc(day, hour, minute=0):
+    return datetime(2026, 11, day, hour, minute, tzinfo=timezone.utc)
+
+
+def test_flux_continu_journee_terminee(db_conn):
+    """Cas réel du 13/12 : retard stable à 9 messages, consumer déjà sur le lendemain."""
+    heartbeat(db_conn, utc(17, 10), lag=9, pending=3, last_measured_at=utc(17, 9, 59))
+    done, reason = is_streaming_done(db_conn, "2026-11-16")
+    assert done is True and "flux continu" in reason
+
+
+def test_flux_continu_trop_pres_de_minuit(db_conn):
+    heartbeat(db_conn, utc(17, 0, 5), lag=9, last_measured_at=utc(17, 0, 3))
+    assert is_streaming_done(db_conn, "2026-11-16")[0] is False
+
+
+def test_flux_continu_mais_gros_retard(db_conn):
+    """Consumer qui rattrape un arriéré : une partition peut encore contenir la journée."""
+    heartbeat(db_conn, utc(17, 10), lag=50_000, last_measured_at=utc(17, 9))
+    done, reason = is_streaming_done(db_conn, "2026-11-16")
+    assert done is False and "50000" in reason
+
+
+def test_flux_continu_sans_horodatage(db_conn):
+    heartbeat(db_conn, utc(17, 10), lag=9)
     assert is_streaming_done(db_conn, "2026-11-16")[0] is False
