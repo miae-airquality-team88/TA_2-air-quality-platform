@@ -37,14 +37,18 @@ def _extract(day):
 def _monitor(day):
     from common.config import EXTRACTS_DIR
     from common.db import get_connection
-    from mlops.monitoring import monitor_day, save_monitoring
+    from mlops.monitoring import EmptyDayError, monitor_day, save_monitoring
     from mlops.scoring import ModelUnavailable, ProductionModel
 
     try:
         model = ProductionModel().load()
     except ModelUnavailable as exc:
         raise AirflowSkipException(f"Surveillance sautée : {exc}") from exc
-    summary = monitor_day(day, EXTRACTS_DIR, model)
+    try:
+        summary = monitor_day(day, EXTRACTS_DIR, model)
+    except EmptyDayError as exc:
+        # Journée sans données : rien à surveiller, ni alerte ni réentraînement
+        raise AirflowSkipException(f"Surveillance sautée : {exc}") from exc
     conn = get_connection()
     try:
         save_monitoring(conn, summary)

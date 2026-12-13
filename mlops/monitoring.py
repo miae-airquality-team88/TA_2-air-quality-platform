@@ -39,6 +39,10 @@ PSI_BINS = 10
 EPSILON = 1e-4                       # évite ln(0) quand une tranche est vide
 
 
+class EmptyDayError(ValueError):
+    """La journée surveillée ne contient aucune mesure (plateforme arrêtée ce jour-là)."""
+
+
 def psi_threshold():
     return float(os.getenv("DRIFT_PSI_THRESHOLD", "0.25"))
 
@@ -126,6 +130,10 @@ def monitor_day(day, extracts_dir, production_model):
     if not day_file.exists():
         raise FileNotFoundError(f"Extraction absente : {day_file}")
     day_df = pd.read_csv(day_file)
+    if day_df.empty:
+        # Rien à évaluer ni à comparer : sans ce contrôle, model.predict lève une
+        # ValueError de scikit-learn (0 ligne) et la tâche échoue au lieu d'être sautée.
+        raise EmptyDayError(f"Aucune mesure le {day} ({day_file.name} est vide)")
     ref_files = reference_files(extracts_dir, day,
                                 training_files_of_run(production_model.info.get("run_id")))
     if not ref_files:
